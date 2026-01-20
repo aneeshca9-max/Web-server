@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>RN ENERGY – MQTT Mobile</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <!-- MQTT WebSocket Library -->
+  <script src="https://unpkg.com/paho-mqtt/mqttws31.min.js"></script>
+
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: #0a2a43;
+      color: #ffffff;
+      text-align: center;
+      padding: 20px;
+    }
+    h2 {
+      margin-top: 30px;
+    }
+    input, button {
+      width: 90%;
+      max-width: 400px;
+      padding: 12px;
+      margin: 10px 0;
+      font-size: 16px;
+      border-radius: 6px;
+      border: none;
+    }
+    input {
+      outline: none;
+    }
+    button {
+      background: #ffb300;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    #status {
+      margin-top: 20px;
+      font-size: 18px;
+      font-weight: bold;
+    }
+    #log {
+      margin-top: 20px;
+      font-size: 14px;
+      background: #08324f;
+      padding: 10px;
+      border-radius: 6px;
+      max-width: 400px;
+      margin-left: auto;
+      margin-right: auto;
+      text-align: left;
+    }
+  </style>
+</head>
+
+<body>
+
+  <h2>⚡ RN ENERGY – MQTT Mobile</h2>
+
+  <input id="topic" type="text" value="test" placeholder="Topic (eg: test)">
+  <input id="message" type="text" placeholder="Message">
+
+  <button onclick="sendMessage()">Send Message</button>
+
+  <div id="status">🔄 Connecting...</div>
+
+  <div id="log"></div>
+
+<script>
+  // ===============================
+  // HiveMQ Cloud – Free #2 CLUSTER
+  // ===============================
+
+  const BROKER   = "ec91e389d1624dfa990c2bc883d331.s1.eu.hivemq.cloud";
+  const PORT     = 8884;        // WebSocket Secure
+  const PATH     = "/mqtt";
+  const USERNAME = "aneesh_home";
+  const PASSWORD = "Kuttappan123";
+
+  const CLIENT_ID = "rn_mobile_" + Math.random().toString(16).substr(2, 8);
+
+  const client = new Paho.MQTT.Client(
+    BROKER,
+    PORT,
+    PATH,
+    CLIENT_ID
+  );
+
+  client.onConnectionLost = function (responseObject) {
+    document.getElementById("status").innerHTML = "❌ Disconnected";
+    log("Connection lost");
+  };
+
+  client.onMessageArrived = function (message) {
+    log("⬇️ " + message.destinationName + " : " + message.payloadString);
+  };
+
+  function log(msg) {
+    const logBox = document.getElementById("log");
+    logBox.innerHTML += msg + "<br>";
+    logBox.scrollTop = logBox.scrollHeight;
+  }
+
+  client.connect({
+    userName: USERNAME,
+    password: PASSWORD,
+    useSSL: true,
+    mqttVersion: 4,
+    cleanSession: true,
+    timeout: 10,
+
+    onSuccess: function () {
+      document.getElementById("status").innerHTML = "✅ Connected";
+      log("Connected as " + CLIENT_ID);
+      client.subscribe("test");
+      log("Subscribed to topic: test");
+    },
+
+    onFailure: function (error) {
+      document.getElementById("status").innerHTML =
+        "❌ Failed : " + error.errorMessage;
+      console.error(error);
+    }
+  });
+
+  function sendMessage() {
+    const topic = document.getElementById("topic").value;
+    const msg   = document.getElementById("message").value;
+
+    if (!topic || !msg) {
+      alert("Topic & Message required");
+      return;
+    }
+
+    const message = new Paho.MQTT.Message(msg);
+    message.destinationName = topic;
+    client.send(message);
+
+    log("⬆️ " + topic + " : " + msg);
+    document.getElementById("message").value = "";
+  }
+</script>
+
+</body>
+</html>
